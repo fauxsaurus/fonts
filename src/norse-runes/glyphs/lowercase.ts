@@ -826,7 +826,7 @@ export const i = (sw: number) => {
 		},
 		// ridges
 		[
-			dotGeometry.ridges[0],
+			['topDotInset'],
 			['topTipInset', 'tailMiddle_verticalMiddle', 'tailTipInset'],
 		],
 		// outlines

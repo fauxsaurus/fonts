@@ -38,7 +38,7 @@ export const dot = (sw: number) => {
 
 	const dotInset = pt(topDot[0], topDot[1] + sw)
 	const topDotInset = dotInset // pt(topDot[0], topDot[1] + sw)
-	const bottomDotInset = dotInset // pt(bottomDot[0], bottomDot[1] - sw)
+	// const bottomDotInset = dotInset // pt(bottomDot[0], bottomDot[1] - sw)
 
 	return returnWrapper(
 		[],
@@ -51,7 +51,7 @@ export const dot = (sw: number) => {
 			bottomDot,
 			bottomDotRight,
 			topDotInset,
-			bottomDotInset,
+			// bottomDotInset,
 		},
 		// outline
 		[
@@ -64,15 +64,15 @@ export const dot = (sw: number) => {
 				'bottomDotRight',
 			],
 		],
-		// ridges (these are probably the same...)
-		[['topDotInset', 'bottomDotInset']],
+		// ridges
+		[['topDotInset']],
 		// faces
 		[
 			['topDotLeft', 'topDot', 'topDotInset'],
 			['topDot', 'topDotRight', 'topDotInset'],
 			['topDotInset', 'topDotRight', 'bottomDotLeft'],
-			['bottomDotInset', 'bottomDotLeft', 'bottomDot'],
-			['bottomDotInset', 'bottomDot', 'bottomDotRight'],
+			['topDotInset', 'bottomDotLeft', 'bottomDot'],
+			['topDotInset', 'bottomDot', 'bottomDotRight'],
 			['topDotLeft', 'topDotInset', 'bottomDotRight'],
 		]
 	)

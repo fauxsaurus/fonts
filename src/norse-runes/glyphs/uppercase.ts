@@ -493,7 +493,7 @@ export const G = (sw: number) => {
 			[
 				'upperTipInset',
 				'upperMiddleIntersection',
-				'middleCenter',
+				'middleDashIntersection',
 				'lowerMiddleIntersection',
 				'innerCenter',
 				'leftTipInset',

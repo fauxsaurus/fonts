@@ -37,12 +37,15 @@ export const colon = (sw: number) => {
 		{...lowerDotPts, ...upperDotPts},
 		// ridges
 		[
-			...dotGeometry.ridges.map((ridge) =>
-				ridge.map((key) => appendPrefix('lower', key))
-			),
-			...dotGeometry.ridges.map((ridge) =>
-				ridge.map((key) => appendPrefix('upper', key))
-			),
+			['lowerBottomDotInset', 'lowerTopDotInset'],
+			['upperBottomDotInset', 'upperTopDotInset'],
+
+			// ...dotGeometry.ridges.map((ridge) =>
+			// 	ridge.map((key) => appendPrefix('lower', key))
+			// ).filter(key=>key.match(/Inset/)),
+			// ...dotGeometry.ridges.map((ridge) =>
+			// 	ridge.map((key) => appendPrefix('upper', key))
+			// ),
 		],
 		// outlines
 		[
