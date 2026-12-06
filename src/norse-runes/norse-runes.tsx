@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react'
-import {pts2MaxX, pts2MaxY, type IPt} from './glyphs/util'
+import {objectMap, pts2MaxX, pts2MaxY, type IPt} from './glyphs/util'
 import {Font, type IFontProps} from '../font/'
 import {WeatheredGeometryViewer} from './weathered-geometry-viewer'
 import GeometryViewer from './geometry-viewer'
@@ -20,6 +20,24 @@ type ChamferedBoxOutput = {
 	positions: Float32Array
 	normals: Float32Array
 	indices: Uint32Array
+}
+
+const avgPts = (pts: [number, number, number][]) => {
+	const avg = pts.reduce(
+		(acc, pt) => {
+			acc[0] += pt[0]
+			acc[1] += pt[1]
+			acc[2] += pt[2]
+			return acc
+		},
+		[0, 0, 0]
+	)
+
+	avg[0] /= pts.length
+	avg[1] /= pts.length
+	avg[2] /= pts.length
+
+	return avg
 }
 
 /* ─────────────────────────────────────────────
@@ -277,7 +295,7 @@ function createExtrudedGlyphGeometry<K extends string>(
 	}
 }
 
-const pts2svg = (pts: IPt[]) => pts.map((pt) => pt.join(',')).join(' ')
+const pts2svg = (pts: IPt[]) => pts.map(([x, y]) => [x, y].join(',')).join(' ')
 
 const Tmp2dSvgBasedShading = () => {
 	return (
@@ -336,6 +354,62 @@ const Tmp2dSvgBasedShading = () => {
 	)
 }
 
+const FaceGradient = ({
+	p1,
+	p2,
+	sw2,
+	id,
+	side = 'left',
+	spreadMethod = 'repeat', // | pad | reflect
+}: {
+	p1: IPt
+	p2: IPt
+	sw2: number
+	id: string
+	side: 'left' | 'right'
+
+	spreadMethod?: 'repeat' | 'pad' | 'reflect'
+}) => {
+	const dx = p2[0] - p1[0]
+	const dy = p2[1] - p2[0]
+	const length = Math.hypot(dx, dy)
+
+	const sign = side === 'left' ? 1 : -1
+
+	const nx = length === 0 ? 0 : (-dy / length) * sign
+	const ny = length === 0 ? 1 : (dx / length) * sign
+
+	const origin: IPt = [(p1[0] + p2[0]) / 2, p1[1] + p2[1]]
+
+	const round = (n: number) => Number(n.toFixed(4))
+
+	const x1 = round(origin[0])
+	const y1 = round(origin[1])
+
+	const x2 = round(origin[0] + nx * sw2)
+	const y2 = round(origin[0] + ny * sw2)
+
+	const gradientUnits = 'userSpaceOnUse'
+
+	return (
+		<linearGradient {...{id, x1, y1, x2, y2, spreadMethod, gradientUnits}}>
+			{[
+				{offset: 0, stopColor: '#4c5057'},
+				{offset: 14, stopColor: '#9da3ac'},
+				{offset: 28, stopColor: '#eef2f6'},
+				{offset: 36, stopColor: '#fff'},
+				{offset: 50, stopColor: '#868c95'},
+				{offset: 65, stopColor: '#636870'},
+				{offset: 80, stopColor: '#d6dbe0'},
+				{offset: 90, stopColor: '#f8fafc'},
+				{offset: 100, stopColor: '#474b52'},
+			].map(({offset, stopColor}) => (
+				<stop offset={offset + '%'} {...{stopColor}} />
+			))}
+		</linearGradient>
+	)
+}
+
 export const NorseRunes = (props: {
 	children: ReactNode
 	fontSize?: number
@@ -348,7 +422,7 @@ export const NorseRunes = (props: {
 		Array.isArray(children) ? children : [children]
 	).map((child) =>
 		typeof child === 'string'
-			? Font({children: child, size: fontSize})
+			? Font({children: child, size: fontSize, strokeWidth})
 			: (child?.props as IFontProps)
 	)
 
@@ -374,9 +448,15 @@ export const NorseRunes = (props: {
 				geometry={createExtrudedGlyphGeometry(simplifiedData, depth, 0)}
 			/>
 		)
-
-		return <WeatheredGeometryViewer {...{data: simplifiedData, depth}} />
 	}
+
+	console.log(
+		new Set(
+			simplifiedData.flatMap((data) =>
+				data.faces.map((arr) => arr.length)
+			)
+		)
+	)
 
 	return (
 		<svg
@@ -387,7 +467,7 @@ export const NorseRunes = (props: {
 			<Tmp2dSvgBasedShading />
 			<g stroke="none">
 				{simplifiedData.map((letter, i) => {
-					return letter.outlines
+					return [] // letter.outlines
 						.concat(letter.faces)
 						.map((ptNames, ii) => {
 							const fill =
@@ -396,21 +476,66 @@ export const NorseRunes = (props: {
 									? `url(#stacked-repeating-gradient)`
 									: undefined
 
-							const pts = ptNames.map(
-								(ptName) => letter.points[ptName]
+							const ridgeHeight = -strokeWidth / 2
+
+							const pts = ptNames.map((ptName) =>
+								letter.points[ptName].concat([
+									letter.ridges.flat().includes(ptName)
+										? ridgeHeight
+										: 0,
+								])
 							)
 
+							const groupPtsByZ = Object.groupBy(
+								pts,
+								(pt) => pt[2]
+							)
+
+							const averagedPts = objectMap(
+								groupPtsByZ,
+								(value) => avgPts(value)
+							)
+
+							const h =
+								averagedPts[ridgeHeight][0] - averagedPts[0][0]
+
+							const v =
+								averagedPts[ridgeHeight][1] - averagedPts[0][1]
+
+							const perpendicularSlope = [h * -1, v]
+
+							const slopeAdjFactor =
+								100 / Math.max(Math.abs(h), Math.abs(v))
+
+							const key = `${i}--${letter.letter}-stroke--${ii}`
+
 							return (
-								<path
-									key={`${i}:${letter.letter}-stroke:${ii}`}
-									d={`M${pts2svg(pts)}z`}
-									// data-rise-run={`${h},${v}`}
-									data-glyph={letter.letter}
-									data-size={letter.size}
-									// not zero index-based for legacy reasons
-									data-stroke={ii + 1}
-									{...{fill}}
-								/>
+								<>
+									<defs>
+										<FaceGradient
+											{...{
+												id: `gradient-${key}`,
+
+												p1: groupPtsByZ[0][0],
+												p2: groupPtsByZ[0][1],
+												sw2: strokeWidth / 2,
+
+												side: 'left',
+											}}
+										/>
+									</defs>
+									<path
+										key={key}
+										fill={`url(#gradient-${key})`}
+										d={`M${pts2svg(pts)}z`}
+										// data-rise-run={`${h},${v}`}
+										data-glyph={letter.letter}
+										data-size={letter.size}
+										// not zero index-based for legacy reasons
+										data-stroke={ii + 1}
+										// {...{fill}}
+									/>
+								</>
 							)
 						})
 				})}
