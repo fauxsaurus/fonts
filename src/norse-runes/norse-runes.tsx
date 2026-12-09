@@ -539,6 +539,24 @@ export const NorseRunes = (props: {
 							)
 						})
 				})}
+				{/* Debug ridge (red) and outline (blue) point mapping. */}
+				{simplifiedData.map((letter, i) => {
+					return Object.entries(letter.points).map(([key, pt]) => {
+						return (
+							<circle
+								key={i + ':' + pt.join(',')}
+								cx={pt[0]}
+								cy={pt[1]}
+								r={strokeWidth / 64}
+								fill={
+									letter.ridges.flat().includes(key)
+										? 'red'
+										: 'blue'
+								}
+							/>
+						)
+					})
+				})}
 			</g>
 		</svg>
 	)
