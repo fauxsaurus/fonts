@@ -324,7 +324,7 @@ export const b = (sw: number) => {
 			[
 				'topTipInset',
 				'lowerMiddleIntersection',
-				'rightInner',
+				'rightMiddle',
 				'upperMiddleIntersection',
 			],
 		],
@@ -669,6 +669,8 @@ export const h = (sw: number) => {
 
 	const diagonalLeftMiddle = points.topTipInset
 
+	const {leftTipInset: _, ...usedNPts} = points
+
 	return returnWrapper(
 		[],
 		//points
@@ -701,7 +703,15 @@ export const h = (sw: number) => {
 			leftTipLeft,
 		},
 		// ridges
-		[['topTipInset'], ridges[0]],
+		[
+			['topTipInset'],
+
+			// @todo Why does this have to be here? (Removing it throws errors...)
+			ridges[0], // equals ['leftTipInset', 'topTipInset', 'bottomRightDiagonalInset', 'rightTipInset']
+
+			['topTipInset', 'diagonalLeftMiddle', 'bottomTipInset'],
+			['bottomRightDiagonalInset', 'rightTipInset'],
+		],
 		// outlines
 		[
 			[
