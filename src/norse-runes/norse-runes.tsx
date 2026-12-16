@@ -354,50 +354,66 @@ const Tmp2dSvgBasedShading = () => {
 	)
 }
 
+/**
+ * Deterministically picks 'left' or 'right' of directed segment (p1 -> p2)
+ * in SVG coordinates (+x right, +y down): prefers the normal pointing toward
+ * smaller X (screen-left), breaking ties toward smaller Y (screen-up).
+ */
+const resolveSideFromSegment = (p1: IPt, p2: IPt): 'left' | 'right' => {
+	const dx = p2[0] - p1[0]
+	const dy = p2[1] - p1[1]
+
+	// Left normal of (p1 -> p2) in SVG coords is (-dy, dx)
+	const leftX = -dy
+	const leftY = dx
+
+	if (Math.abs(leftX) > 1e-6) return leftX < 0 ? 'left' : 'right'
+
+	return leftY <= 0 ? 'left' : 'right'
+}
+
 const FaceGradient = ({
 	p1,
 	p2,
 	sw2,
 	id,
+	anchor = 'mid',
 	originOffset = [0, 0],
-	side = 'left',
 	spreadMethod = 'repeat', // | pad | reflect
 }: {
 	p1: IPt
 	p2: IPt
 	sw2: number
 	id: string
-	/** World/parent shift (e.g. glyph position) applied via gradientTransform */
+	anchor?: 'mid' | 'p1' | 'p2'
 	originOffset?: IPt
-	side?: 'left' | 'right'
 	spreadMethod?: 'repeat' | 'pad' | 'reflect'
 }) => {
 	const dx = p2[0] - p1[0]
 	const dy = p2[1] - p1[1]
 	const length = Math.hypot(dx, dy)
 
-	const sign = side === 'left' ? 1 : -1
+	const resolvedSide = resolveSideFromSegment(p1, p2)
+	const sign = resolvedSide === 'left' ? 1 : -1
 
 	const nx = length === 0 ? 0 : (-dy / length) * sign
 	const ny = length === 0 ? 1 : (dx / length) * sign
 
-	// Midpoint of the reference edge in local coordinates
-	const midX = (p1[0] + p2[0]) / 2
-	const midY = (p1[1] + p2[1]) / 2
+	const basePt: IPt =
+		anchor === 'p1'
+			? p1
+			: anchor === 'p2'
+				? p2
+				: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2]
 
 	const round = (n: number) => Number(n.toFixed(4))
 
-	// Define the one-sided perpendicular vector from the local midpoint
-	const x1 = round(midX)
-	const y1 = round(midY)
-	const x2 = round(midX + nx * sw2)
-	const y2 = round(midY + ny * sw2)
+	const x1 = round(basePt[0])
+	const y1 = round(basePt[1])
+	const x2 = round(basePt[0] + nx * sw2)
+	const y2 = round(basePt[1] + ny * sw2)
 
-	// Translate the gradient along with each repeated shape's position
-	const tx = round(originOffset[0])
-	const ty = round(originOffset[1])
-	const gradientTransform = `translate(${tx}, ${ty})`
-
+	const gradientTransform = `translate(${round(originOffset[0])}, ${round(originOffset[1])})`
 	const gradientUnits = 'userSpaceOnUse'
 
 	return (
@@ -539,8 +555,6 @@ export const NorseRunes = (props: {
 												p1: groupPtsByZ[0][0],
 												p2: groupPtsByZ[0][1],
 												sw2: strokeWidth / 2,
-
-												side: 'left',
 											}}
 										/>
 									</defs>
