@@ -9,6 +9,8 @@ export const calcLetterSpacings = (sw: number, potentialLigature: string) => {
 		// cover-specific
 		eG: -sw * 3.5,
 		la: 0,
+		so: -sw * Math.SQRT2,
+		eN: sw * Math.SQRT2,
 
 		an: sw2,
 		BC: nestedDiagonals,

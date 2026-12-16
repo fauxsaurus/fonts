@@ -23,15 +23,15 @@ function App() {
 			<div className="cover">
 				<div
 					className="text-title metallic"
-					style={{'--space-width': `${fontSizeSmall / 4}px`}}
+					style={{'--space-width': `${fontSizeLarge / 4}px`}}
 				>
 					<div className="subtitle">
-						<NorseRunes key="title-line-1" fontSize={fontSizeSmall}>
+						<NorseRunes key="title-line-1" fontSize={fontSizeLarge}>
 							Embers
 							<Font
 								size={subtitleSmallSize}
 								strokeWidth={256}
-							>{` of the `}</Font>
+							>{`of the`}</Font>
 							Nephilim:
 						</NorseRunes>
 					</div>
