@@ -359,6 +359,7 @@ const FaceGradient = ({
 	p2,
 	sw2,
 	id,
+	originOffset = [0, 0],
 	side = 'left',
 	spreadMethod = 'repeat', // | pad | reflect
 }: {
@@ -366,12 +367,13 @@ const FaceGradient = ({
 	p2: IPt
 	sw2: number
 	id: string
-	side: 'left' | 'right'
-
+	/** World/parent shift (e.g. glyph position) applied via gradientTransform */
+	originOffset?: IPt
+	side?: 'left' | 'right'
 	spreadMethod?: 'repeat' | 'pad' | 'reflect'
 }) => {
 	const dx = p2[0] - p1[0]
-	const dy = p2[1] - p2[0]
+	const dy = p2[1] - p1[1]
 	const length = Math.hypot(dx, dy)
 
 	const sign = side === 'left' ? 1 : -1
@@ -379,20 +381,38 @@ const FaceGradient = ({
 	const nx = length === 0 ? 0 : (-dy / length) * sign
 	const ny = length === 0 ? 1 : (dx / length) * sign
 
-	const origin: IPt = [(p1[0] + p2[0]) / 2, p1[1] + p2[1]]
+	// Midpoint of the reference edge in local coordinates
+	const midX = (p1[0] + p2[0]) / 2
+	const midY = (p1[1] + p2[1]) / 2
 
 	const round = (n: number) => Number(n.toFixed(4))
 
-	const x1 = round(origin[0])
-	const y1 = round(origin[1])
+	// Define the one-sided perpendicular vector from the local midpoint
+	const x1 = round(midX)
+	const y1 = round(midY)
+	const x2 = round(midX + nx * sw2)
+	const y2 = round(midY + ny * sw2)
 
-	const x2 = round(origin[0] + nx * sw2)
-	const y2 = round(origin[0] + ny * sw2)
+	// Translate the gradient along with each repeated shape's position
+	const tx = round(originOffset[0])
+	const ty = round(originOffset[1])
+	const gradientTransform = `translate(${tx}, ${ty})`
 
 	const gradientUnits = 'userSpaceOnUse'
 
 	return (
-		<linearGradient {...{id, x1, y1, x2, y2, spreadMethod, gradientUnits}}>
+		<linearGradient
+			{...{
+				id,
+				x1,
+				y1,
+				x2,
+				y2,
+				gradientTransform,
+				spreadMethod,
+				gradientUnits,
+			}}
+		>
 			{[
 				{offset: 0, stopColor: '#4c5057'},
 				{offset: 14, stopColor: '#9da3ac'},
@@ -404,7 +424,7 @@ const FaceGradient = ({
 				{offset: 90, stopColor: '#f8fafc'},
 				{offset: 100, stopColor: '#474b52'},
 			].map(({offset, stopColor}) => (
-				<stop offset={offset + '%'} {...{stopColor}} />
+				<stop key={offset} offset={offset + '%'} {...{stopColor}} />
 			))}
 		</linearGradient>
 	)
